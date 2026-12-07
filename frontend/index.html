@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Inventory Management Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#dashboard" aria-label="Inventory home">
+        <span class="brand-mark" aria-hidden="true">I</span>
+        <span>Stockwise<small>INVENTORY SYSTEM</small></span>
+      </a>
+
+      <p class="nav-heading">WORKSPACE</p>
+      <nav class="navigation" aria-label="Inventory operations">
+        <a class="nav-link active" href="#dashboard"><span aria-hidden="true">⌂</span> Dashboard</a>
+        <a class="nav-link" href="#add-product"><span aria-hidden="true">＋</span> Add Product</a>
+        <a class="nav-link" href="#products"><span aria-hidden="true">▤</span> Display Products</a>
+        <a class="nav-link" href="#search-product"><span aria-hidden="true">⌕</span> Search Product</a>
+        <a class="nav-link" href="#update-product"><span aria-hidden="true">↻</span> Update Stock</a>
+        <a class="nav-link" href="#delete-product"><span aria-hidden="true">−</span> Delete Product</a>
+        <a class="nav-link" href="#stock-value"><span aria-hidden="true">▥</span> Total Stock Value</a>
+      </nav>
+
+      <div class="sidebar-note">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Inventory workspace<small>Manage your product records</small></span>
+      </div>
+    </aside>
+
+    <main class="main-content" id="dashboard">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">INVENTORY OVERVIEW</p>
+          <h1>Inventory Dashboard</h1>
+          <p class="page-subtitle">Manage products, stock levels, and inventory value.</p>
+        </div>
+        <a class="button button-primary topbar-action" href="#add-product">＋ <span>Add product</span></a>
+      </header>
+
+      <div id="global-message" class="message-banner" role="status" aria-live="polite" hidden></div>
+
+      <section class="summary-grid" aria-label="Inventory summary">
+        <article class="summary-card">
+          <div class="summary-icon icon-blue" aria-hidden="true">▤</div>
+          <div><p>Total products</p><strong id="product-count">—</strong></div>
+          <span class="summary-caption">Inventory records</span>
+        </article>
+        <article class="summary-card">
+          <div class="summary-icon icon-green" aria-hidden="true">↗</div>
+          <div><p>Total stock units</p><strong id="unit-count">—</strong></div>
+          <span class="summary-caption">Across all products</span>
+        </article>
+        <article class="summary-card">
+          <div class="summary-icon icon-violet" aria-hidden="true">¤</div>
+          <div><p>Total stock value</p><strong id="dashboard-stock-value">—</strong></div>
+          <span class="summary-caption">Quantity × price</span>
+        </article>
+      </section>
+
+      <section class="panel" id="add-product">
+        <div class="section-heading">
+          <div><p class="eyebrow">INVENTORY OPERATIONS</p><h2>Add Product</h2></div>
+          <span class="section-number">01</span>
+        </div>
+        <p class="section-description">Enter product details to add a record to your inventory.</p>
+        <form id="add-form" class="form-grid">
+          <label>Product ID<input name="productId" type="text" maxlength="80" required placeholder="e.g. PRD-1001"></label>
+          <label>Product Name<input name="productName" type="text" maxlength="120" required placeholder="Enter product name"></label>
+          <label>Category<input name="category" type="text" maxlength="80" required placeholder="e.g. Electronics"></label>
+          <label>Quantity<input name="quantity" type="number" min="0" step="1" required placeholder="0"></label>
+          <label>Price<input name="price" type="number" min="0" step="any" required placeholder="0.00"></label>
+          <label>Supplier<input name="supplier" type="text" maxlength="120" required placeholder="Enter supplier name"></label>
+          <div class="form-actions"><button class="button button-primary" type="submit">Save product</button></div>
+        </form>
+      </section>
+
+      <section class="panel" id="products">
+        <div class="section-heading">
+          <div><p class="eyebrow">YOUR CATALOG</p><h2>All Products</h2></div>
+          <button class="button button-secondary" id="refresh-products" type="button">Refresh list</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Product ID</th><th>Product Name</th><th>Category</th><th>Quantity</th><th>Price</th><th>Supplier</th></tr></thead>
+            <tbody id="products-table-body"><tr><td class="empty-state" colspan="6">Loading products…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="operation-grid">
+        <section class="panel operation-panel" id="search-product">
+          <div class="section-heading">
+            <div><p class="eyebrow">LOOK UP RECORD</p><h2>Search Product</h2></div>
+            <span class="section-number">03</span>
+          </div>
+          <p class="section-description">Find a product using its Product ID.</p>
+          <form id="search-form" class="inline-form">
+            <label class="sr-only" for="search-id">Product ID</label>
+            <input id="search-id" name="productId" type="text" required placeholder="Enter Product ID">
+            <button class="button button-primary" type="submit">Search</button>
+          </form>
+          <div id="search-result" class="result-box" aria-live="polite"></div>
+        </section>
+
+        <section class="panel operation-panel" id="update-product">
+          <div class="section-heading">
+            <div><p class="eyebrow">PRODUCT MANAGEMENT</p><h2>Update Product</h2></div>
+            <span class="section-number">04</span>
+          </div>
+          <p class="section-description">Load a product by ID, then update its details. The Product ID cannot be changed.</p>
+          <form id="update-form" class="stacked-form">
+            <div class="update-lookup">
+              <label>Product ID<input name="productId" type="text" maxlength="80" required placeholder="Enter Product ID"></label>
+              <button class="button button-secondary" id="load-update-product" type="button">Load product</button>
+            </div>
+            <fieldset id="update-fields" class="update-fields" disabled hidden>
+              <label>Product Name<input name="productName" type="text" maxlength="120" required></label>
+              <label>Category<input name="category" type="text" maxlength="80" required></label>
+              <label>Quantity<input name="quantity" type="number" min="0" step="1" required></label>
+              <label>Price<input name="price" type="number" min="0" step="any" required></label>
+              <label>Supplier<input name="supplier" type="text" maxlength="120" required></label>
+              <div class="update-actions">
+                <button class="button button-primary" type="submit">Update Product</button>
+                <button class="button button-secondary" id="change-update-product" type="button">Choose another product</button>
+              </div>
+            </fieldset>
+          </form>
+          <div id="update-message" aria-live="polite"></div>
+        </section>
+
+        <section class="panel operation-panel" id="delete-product">
+          <div class="section-heading">
+            <div><p class="eyebrow">RECORD MANAGEMENT</p><h2>Delete Product</h2></div>
+            <span class="section-number">05</span>
+          </div>
+          <p class="section-description">Remove a product record from the inventory.</p>
+          <form id="delete-form" class="inline-form">
+            <label class="sr-only" for="delete-id">Product ID</label>
+            <input id="delete-id" name="productId" type="text" required placeholder="Enter Product ID">
+            <button class="button button-danger" type="submit">Delete</button>
+          </form>
+        </section>
+
+        <section class="panel operation-panel value-panel" id="stock-value">
+          <div class="section-heading">
+            <div><p class="eyebrow">INVENTORY SUMMARY</p><h2>Total Stock Value</h2></div>
+            <span class="section-number">06</span>
+          </div>
+          <p class="section-description">Calculated as the sum of quantity × price for every product.</p>
+          <div class="value-result">
+            <span>Current total</span>
+            <strong id="stock-value-result">—</strong>
+          </div>
+          <button class="button button-secondary" id="calculate-value" type="button">Calculate total value</button>
+        </section>
+      </div>
+      <footer class="footer">Stockwise Inventory Management</footer>
+    </main>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
