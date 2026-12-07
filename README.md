@@ -2,6 +2,12 @@
 
 A web-based inventory application built with HTML, CSS, JavaScript, Node.js, Express, and SQLite.
 
+## Technologies
+
+- HTML5, CSS3, and browser JavaScript
+- Node.js and Express.js REST API
+- SQLite database using `better-sqlite3`
+
 ## Requirements
 
 - Node.js and npm
@@ -9,13 +15,9 @@ A web-based inventory application built with HTML, CSS, JavaScript, Node.js, Exp
 
 ## Run the application
 
-1. Open a terminal in the `backend` folder:
+1. Open a terminal in the project root.
 
-   ```powershell
-   cd backend
-   ```
-
-2. Install the dependencies:
+2. Install the workspace dependencies:
 
    ```powershell
    npm install
@@ -54,4 +56,8 @@ backend/
   package-lock.json
   routes/
     inventory.js
+package.json
+package-lock.json
+README.md
+.gitignore
 ```
