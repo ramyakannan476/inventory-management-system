@@ -3,204 +3,205 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f7fb">
-    <meta name="description" content="A clear, responsive dashboard for managing products and inventory.">
+    <meta name="theme-color" content="#f4f7fb">
+    <meta name="description" content="Manage products, quantities, and inventory value in your browser.">
     <title>Inventory Management System</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/style.css">
-    <script src="/script.js" defer></script>
+    <link rel="stylesheet" href="./style.css">
+    <script src="./script.js" defer></script>
   </head>
   <body>
-    <div class="app-shell">
-      <button class="sidebar-scrim" id="sidebar-scrim" type="button" aria-label="Close navigation"></button>
-      <aside class="sidebar" id="sidebar">
-        <a class="brand" href="#" data-view-link="dashboard" aria-label="Inventory home">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="m3.8 7.7 8.2 4.5 8.2-4.5M12 12.2V21"/></svg>
-          </span>
-          <span class="brand-copy"><strong>Stockwise</strong><small>INVENTORY CONSOLE</small></span>
+    <button class="sidebar-scrim" id="sidebar-scrim" type="button" aria-label="Close navigation"></button>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#dashboard" aria-label="Inventory Management dashboard">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="m3.8 7.7 8.2 4.5 8.2-4.5M12 12.2V21"/></svg>
+        </span>
+        <span class="brand-copy"><strong>Stockwise</strong><small>INVENTORY MANAGEMENT</small></span>
+      </a>
+
+      <nav class="side-nav" aria-label="Main navigation">
+        <a class="nav-link is-active" href="#dashboard" data-nav-target="dashboard">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+          <span>Dashboard</span>
         </a>
+        <a class="nav-link" href="#product-form-section" data-nav-target="product-form-section">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Add Product</span>
+        </a>
+        <a class="nav-link" href="#product-records" data-nav-target="product-records">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h10M4 20h10"/><circle cx="18" cy="17" r="3"/></svg>
+          <span>Product Records</span>
+          <span class="nav-count" id="sidebar-product-count">0</span>
+        </a>
+      </nav>
 
-        <p class="nav-label">WORKSPACE</p>
-        <nav class="side-nav" aria-label="Main navigation">
-          <a class="nav-link is-active" href="#dashboard" data-view-link="dashboard">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
-            <span>Dashboard</span>
-          </a>
-          <a class="nav-link" href="#products" data-view-link="products">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.3 7.7 7.7 4.4 7.7-4.4M12 12v9"/></svg>
-            <span>Products</span>
-            <span class="nav-count" id="sidebar-product-count">0</span>
-          </a>
-        </nav>
+      <div class="sidebar-bottom">
+        <div class="storage-card">
+          <span class="storage-status"><span class="status-dot"></span>Demo environment</span>
+          <strong>Local data storage</strong>
+          <p>Your inventory stays in this browser.</p>
+        </div>
+        <div class="profile">
+          <div class="avatar" aria-hidden="true">IM</div>
+          <div class="profile-copy"><strong>Inventory Admin</strong><span>Administrator</span></div>
+          <span class="online-dot" aria-label="Online"></span>
+        </div>
+      </div>
+    </aside>
 
-        <div class="sidebar-bottom">
-          <div class="help-card">
-            <span class="help-icon" aria-hidden="true">?</span>
-            <strong>Need a hand?</strong>
-            <p>Keep your stock organized and up to date.</p>
-            <a href="#products" data-view-link="products">View products <span aria-hidden="true">→</span></a>
-          </div>
-          <div class="profile">
-            <div class="avatar" aria-hidden="true">IM</div>
-            <div class="profile-copy"><strong>Inventory Admin</strong><span>Administrator</span></div>
-            <span class="online-dot" aria-label="Online"></span>
+    <main class="main-content">
+      <header class="topbar">
+        <button class="icon-button mobile-menu-button" id="mobile-menu-button" type="button" aria-label="Open navigation" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="topbar-project">
+          <span class="topbar-kicker">SAP ABAP PROJECT</span>
+          <span class="topbar-title">Inventory Management System</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="date-label" id="today-label"></span>
+          <span class="topbar-divider"></span>
+          <div class="user-chip">
+            <span class="avatar avatar-small" aria-hidden="true">IM</span>
+            <span class="user-chip-name">Administrator</span>
           </div>
         </div>
-      </aside>
+      </header>
 
-      <main class="main-content">
-        <header class="topbar">
-          <button class="icon-button mobile-menu-button" id="mobile-menu-button" type="button" aria-label="Open navigation">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-          </button>
-          <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-divider">/</span><strong id="breadcrumb-current">Overview</strong></div>
-          <div class="topbar-actions">
-            <span class="date-label" id="today-label"></span>
-            <span class="topbar-divider"></span>
-            <button class="user-chip" type="button" aria-label="Signed in as Inventory Admin">
-              <span class="avatar avatar-small" aria-hidden="true">IM</span>
-              <span class="user-chip-name">Inventory Admin</span>
-              <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-            </button>
+      <div class="page-content">
+        <section class="intro-section" id="dashboard" aria-labelledby="page-title">
+          <div>
+            <p class="eyebrow">MANAGEMENT OVERVIEW</p>
+            <h1 id="page-title">Welcome to your inventory dashboard</h1>
+            <p class="page-subtitle">Manage product records and stock levels from one professional workspace.</p>
           </div>
-        </header>
-
-        <section class="page-section is-visible" id="dashboard-view" aria-labelledby="page-title">
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">YOUR BUSINESS AT A GLANCE</p>
-              <h1 id="page-title">Inventory overview</h1>
-              <p class="page-subtitle">Track your stock, value, and products in one place.</p>
-            </div>
-            <button class="button button-primary" type="button" data-add-product>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              Add product
-            </button>
-          </div>
-
-          <div class="metrics-grid" aria-live="polite">
-            <article class="metric-card">
-              <div class="metric-topline"><span class="metric-label">Total products</span><span class="metric-icon icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.3 7.7 7.7 4.4 7.7-4.4M12 12v9"/></svg></span></div>
-              <strong class="metric-value" id="total-products">—</strong>
-              <span class="metric-caption">Unique items in your catalog</span>
-            </article>
-            <article class="metric-card">
-              <div class="metric-topline"><span class="metric-label">Total stock quantity</span><span class="metric-icon icon-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h4"/></svg></span></div>
-              <strong class="metric-value" id="total-quantity">—</strong>
-              <span class="metric-caption">Units currently on hand</span>
-            </article>
-            <article class="metric-card metric-card-value">
-              <div class="metric-topline"><span class="metric-label">Total inventory value</span><span class="metric-icon icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M17 7.5c0-1.7-2.2-3-5-3S7 5.8 7 7.5 9.2 10.5 12 10.5s5 1.3 5 3-2.2 3-5 3-5-1.3-5-3"/></svg></span></div>
-              <strong class="metric-value" id="total-value">—</strong>
-              <span class="metric-caption">Quantity multiplied by unit price</span>
-            </article>
-          </div>
-
-          <div class="dashboard-panels">
-            <section class="panel category-panel" aria-labelledby="category-title">
-              <div class="panel-heading">
-                <div><h2 id="category-title">Stock by category</h2><p>Quantity distribution across your catalog</p></div>
-                <span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V9m8 10V5m8 14v-7"/></svg></span>
-              </div>
-              <div class="category-list" id="category-list"></div>
-            </section>
-            <section class="panel low-stock-panel" aria-labelledby="low-stock-title">
-              <div class="panel-heading">
-                <div><h2 id="low-stock-title">Low stock watch</h2><p>Products with 5 units or fewer</p></div>
-                <span class="low-stock-count" id="low-stock-count">0 items</span>
-              </div>
-              <div class="low-stock-list" id="low-stock-list"></div>
-            </section>
-          </div>
-
-          <section class="panel recent-panel" aria-labelledby="recent-title">
-            <div class="panel-heading panel-heading-row">
-              <div><h2 id="recent-title">Recently updated</h2><p>Your latest inventory changes</p></div>
-              <button class="text-button" type="button" data-view-link="products">View all products <span aria-hidden="true">→</span></button>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>PRODUCT</th><th>CATEGORY</th><th>QUANTITY</th><th>UNIT PRICE</th><th>STOCK VALUE</th></tr></thead>
-                <tbody id="recent-products-body"></tbody>
-              </table>
-            </div>
-          </section>
+          <a class="button button-primary" href="#product-form-section">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add New Product
+          </a>
         </section>
 
-        <section class="page-section" id="products-view" aria-labelledby="products-title" hidden>
-          <div class="page-heading products-page-heading">
-            <div>
-              <p class="eyebrow">INVENTORY CATALOG</p>
-              <h1 id="products-title">Products</h1>
-              <p class="page-subtitle">Manage product details, pricing, and available stock.</p>
-            </div>
-            <button class="button button-primary" type="button" data-add-product>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              Add product
-            </button>
-          </div>
-          <section class="panel product-panel" aria-label="Product list">
-            <div class="product-toolbar">
-              <div class="product-list-title"><h2>All products</h2><span class="result-count" id="result-count">0 products</span></div>
-              <div class="table-controls">
-                <label class="search-field">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg>
-                  <span class="visually-hidden">Search by Product ID or name</span>
-                  <input id="product-search" type="search" placeholder="Search products..." autocomplete="off">
-                  <kbd>⌘ K</kbd>
-                </label>
-                <label class="filter-field">
-                  <span class="visually-hidden">Filter by category</span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/></svg>
-                  <select id="category-filter"><option value="">All categories</option></select>
-                </label>
-              </div>
-            </div>
-            <div class="table-wrap product-table-wrap">
-              <table>
-                <thead><tr><th>PRODUCT</th><th>PRODUCT ID</th><th>CATEGORY</th><th>QUANTITY</th><th>UNIT PRICE</th><th>STOCK VALUE</th><th>SUPPLIER</th><th>ACTIONS</th></tr></thead>
-                <tbody id="products-table-body"></tbody>
-              </table>
-              <div class="table-empty" id="products-empty" hidden>
-                <span class="empty-illustration" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.3 7.7 7.7 4.4 7.7-4.4M12 12v9"/></svg></span>
-                <strong id="empty-title">No products yet</strong>
-                <p id="empty-description">Add your first product to start tracking inventory.</p>
-                <button class="button button-primary button-small" type="button" data-add-product>Add a product</button>
-              </div>
-            </div>
-          </section>
+        <section class="metrics-grid" aria-label="Dashboard statistics" aria-live="polite">
+          <article class="metric-card">
+            <span class="metric-icon icon-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.3 7.7 7.7 4.4 7.7-4.4M12 12v9"/></svg></span>
+            <div class="metric-copy"><p>Total Products</p><strong id="total-products">0</strong><span>Unique products in inventory</span></div>
+          </article>
+          <article class="metric-card">
+            <span class="metric-icon icon-violet" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h4"/></svg></span>
+            <div class="metric-copy"><p>Total Stock Quantity</p><strong id="total-quantity">0</strong><span>Units currently in stock</span></div>
+          </article>
+          <article class="metric-card">
+            <span class="metric-icon icon-green" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M17 7.5c0-1.7-2.2-3-5-3S7 5.8 7 7.5 9.2 10.5 12 10.5s5 1.3 5 3-2.2 3-5 3-5-1.3-5-3"/></svg></span>
+            <div class="metric-copy"><p>Total Stock Value</p><strong id="total-value">$0.00</strong><span>Quantity × unit price</span></div>
+          </article>
         </section>
 
-        <footer class="footer"><span>Stockwise Inventory</span><span>Inventory, made simple.</span></footer>
-      </main>
-    </div>
+        <section class="workspace-grid" aria-label="Product management">
+          <article class="panel form-panel" id="product-form-section" aria-labelledby="form-title">
+            <div class="panel-heading">
+              <span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="M12 12v9m-7.7-13.3 7.7 4.4 7.7-4.4"/></svg></span>
+              <div><p class="panel-kicker">PRODUCT INFORMATION</p><h2 id="form-title">Add New Product</h2></div>
+            </div>
+            <p class="panel-description" id="form-description">Enter product details to add an item to your inventory.</p>
+            <form id="product-form">
+              <div class="form-grid">
+                <label class="form-field">
+                  <span>Product ID <i>*</i></span>
+                  <input name="product_id" type="text" maxlength="50" required placeholder="Example: PRD-1001" autocomplete="off">
+                </label>
+                <label class="form-field">
+                  <span>Product Name <i>*</i></span>
+                  <input name="product_name" type="text" maxlength="120" required placeholder="Enter product name">
+                </label>
+                <label class="form-field">
+                  <span>Category <i>*</i></span>
+                  <input name="category" type="text" maxlength="80" required placeholder="e.g. Electronics">
+                </label>
+                <label class="form-field">
+                  <span>Supplier <i>*</i></span>
+                  <input name="supplier" type="text" maxlength="120" required placeholder="Enter supplier name">
+                </label>
+                <label class="form-field">
+                  <span>Quantity <i>*</i></span>
+                  <input name="quantity" type="number" min="0" max="1000000000" step="1" required placeholder="0">
+                </label>
+                <label class="form-field">
+                  <span>Unit Price <i>*</i></span>
+                  <span class="input-prefix"><span>$</span><input name="price" type="number" min="0" max="1000000000" step="0.01" required placeholder="0.00"></span>
+                </label>
+              </div>
+              <p class="form-error" id="form-error" role="alert" hidden></p>
+              <div class="form-actions">
+                <button class="button button-primary" id="save-product" type="submit">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l3 3v13H4V4z"/><path d="M8 4v6h8V4m-8 16v-6h8v6"/></svg>
+                  Save Product
+                </button>
+                <button class="button button-secondary" id="clear-form" type="button">Clear</button>
+                <button class="button button-cancel" id="cancel-edit" type="button" hidden>Cancel Edit</button>
+              </div>
+            </form>
+          </article>
 
-    <dialog class="product-dialog" id="product-dialog" aria-labelledby="dialog-title">
-      <form class="product-form" id="product-form">
-        <div class="dialog-heading">
-          <div class="dialog-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.3 7.7 7.7 4.4 7.7-4.4M12 12v9"/></svg></div>
-          <div><p class="eyebrow" id="dialog-eyebrow">INVENTORY DETAILS</p><h2 id="dialog-title">Add a product</h2></div>
-          <button class="icon-button dialog-close" id="dialog-close" type="button" aria-label="Close dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-        </div>
-        <p class="dialog-subtitle" id="dialog-description">Enter the product details to add it to your inventory.</p>
-        <div class="form-grid">
-          <label class="form-field form-field-full"><span>Product ID <i>*</i></span><input name="product_id" type="text" maxlength="50" required placeholder="e.g. PRD-1001" autocomplete="off"></label>
-          <label class="form-field form-field-full"><span>Product name <i>*</i></span><input name="product_name" type="text" maxlength="120" required placeholder="e.g. Wireless Keyboard"></label>
-          <label class="form-field"><span>Category <i>*</i></span><input name="category" type="text" maxlength="80" required placeholder="e.g. Electronics"></label>
-          <label class="form-field"><span>Supplier <i>*</i></span><input name="supplier" type="text" maxlength="120" required placeholder="Supplier name"></label>
-          <label class="form-field"><span>Quantity <i>*</i></span><input name="quantity" type="number" min="0" max="1000000000" step="1" required placeholder="0"></label>
-          <label class="form-field"><span>Unit price <i>*</i></span><div class="input-prefix"><span>$</span><input name="price" type="number" min="0" max="1000000000" step="0.01" required placeholder="0.00"></div></label>
-        </div>
-        <p class="form-error" id="form-error" role="alert" hidden></p>
-        <div class="dialog-actions">
-          <button class="button button-secondary" id="cancel-dialog" type="button">Cancel</button>
-          <button class="button button-primary" id="save-product" type="submit">Add product</button>
-        </div>
-      </form>
-    </dialog>
+          <aside class="panel summary-panel" aria-labelledby="summary-title">
+            <div class="panel-heading">
+              <span class="panel-icon panel-icon-green" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4z"/><path d="M8 9h8M8 13h8m-8 4h5"/></svg></span>
+              <div><p class="panel-kicker">STOCK SUMMARY</p><h2 id="summary-title">Inventory Summary</h2></div>
+            </div>
+            <div class="summary-total">
+              <span>Total Product Count</span>
+              <strong id="summary-product-count">0</strong>
+              <small>Products</small>
+            </div>
+            <div class="summary-stat">
+              <span class="summary-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8"/></svg></span>
+              <span>Total Units in Stock</span>
+              <strong id="summary-quantity">0</strong>
+            </div>
+            <div class="summary-stat">
+              <span class="summary-stat-icon summary-value-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M17 7.5c0-1.7-2.2-3-5-3S7 5.8 7 7.5 9.2 10.5 12 10.5s5 1.3 5 3-2.2 3-5 3-5-1.3-5-3"/></svg></span>
+              <span>Inventory Value</span>
+              <strong id="summary-stock-value">$0.00</strong>
+            </div>
+            <div class="storage-note">
+              <span class="storage-note-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8v3H8zm0 6h.01M12 14h.01M16 14h.01"/></svg></span>
+              <span><strong>Browser storage</strong><small>Saved on this device</small></span>
+              <span class="storage-check" aria-label="Storage enabled">✓</span>
+            </div>
+          </aside>
+        </section>
+
+        <section class="panel records-panel" id="product-records" aria-labelledby="records-title">
+          <div class="records-heading">
+            <div class="panel-heading">
+              <span class="panel-icon panel-icon-amber" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h10"/></svg></span>
+              <div><p class="panel-kicker">INVENTORY RECORDS</p><h2 id="records-title">Product Details</h2></div>
+            </div>
+            <label class="search-field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg>
+              <span class="visually-hidden">Search by Product ID or Product Name</span>
+              <input id="product-search" type="search" placeholder="Search by Product ID or Name..." autocomplete="off">
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>PRODUCT ID</th><th>PRODUCT NAME</th><th>CATEGORY</th><th>QUANTITY</th><th>UNIT PRICE</th><th>STOCK VALUE</th><th>SUPPLIER</th><th>ACTIONS</th></tr></thead>
+              <tbody id="products-table-body"></tbody>
+            </table>
+            <div class="table-empty" id="products-empty" hidden>
+              <span class="empty-illustration" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.3 7.7 7.7 4.4 7.7-4.4M12 12v9"/></svg></span>
+              <strong id="empty-title">No products yet</strong>
+              <p id="empty-description">Add a product to start building your inventory records.</p>
+            </div>
+          </div>
+          <div class="table-footer"><span id="result-count">0 products</span><span>Inventory data is stored in this browser.</span></div>
+        </section>
+
+        <footer class="footer"><span>© <span id="current-year"></span> Inventory Management System</span><span>Static demo · Local browser storage</span></footer>
+      </div>
+    </main>
 
     <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
   </body>

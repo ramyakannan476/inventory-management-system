@@ -1,19 +1,6 @@
 {
-  "name": "inventory-management-system",
+  "name": "inventory-management-static",
   "version": "1.0.0",
   "private": true,
-  "description": "A responsive inventory dashboard with an Express API and persistent SQLite storage.",
-  "main": "backend/server.js",
-  "scripts": {
-    "start": "node backend/server.js",
-    "dev": "node --watch backend/server.js"
-  },
-  "engines": {
-    "node": ">=20"
-  },
-  "dependencies": {
-    "better-sqlite3": "^12.2.0",
-    "dotenv": "^16.6.1",
-    "express": "^5.1.0"
-  }
+  "description": "A dependency-free static inventory website for GitHub Pages."
 }

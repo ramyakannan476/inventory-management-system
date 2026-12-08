@@ -1,71 +1,35 @@
 # Inventory Management System
 
-A responsive inventory dashboard built with HTML, CSS, and vanilla JavaScript, backed by an Express REST API and a persistent SQLite database.
+A static, responsive inventory dashboard built with HTML, CSS, and vanilla JavaScript. The website stores product data in the browser's `localStorage`; it does not call the Express API or require Node.js to run.
 
-## Requirements
+## Run locally
 
-- Node.js 20 or newer
-- npm (included with Node.js)
+1. Open this repository in VS Code.
+2. Open `frontend/index.html` with the VS Code **Live Server** extension, or publish the `frontend/` directory to a static web host.
+3. Use the dashboard to add, search, update, and delete products.
 
-## Run in VS Code
+No dependency installation, backend server, or database setup is needed for the static website.
 
-1. Open this project folder in VS Code.
-2. Open **Terminal → New Terminal**.
-3. Install dependencies:
+## Publish with GitHub Pages
 
-   ```sh
-   npm install
-   ```
+1. Push the repository to GitHub. The deployment workflow runs on pushes to `main` or `master`.
+2. In the repository, open **Settings → Pages** and set the build and deployment source to **GitHub Actions**.
+3. Open the **Actions** tab and wait for **Deploy static inventory website to GitHub Pages** to complete successfully.
+4. Open the Pages URL shown in the deployment job. For a repository named `inventory-management-system`, the URL format is `https://<username>.github.io/inventory-management-system/`.
 
-4. The included `.env` uses port `3000` and stores the database at `backend/data/inventory.db`. Adjust either value if needed.
-5. Start the server:
-
-   ```sh
-   npm run dev
-   ```
-
-   For a normal production-style start, use `npm start`.
-
-6. Open [http://localhost:3000](http://localhost:3000) in your browser. The Express server serves the frontend and API from the same origin.
-7. Press **Ctrl+C** in the terminal to stop the server. Your inventory remains in the SQLite database after restart.
+The workflow publishes the `frontend/` directory, where `index.html` and its relative CSS and JavaScript files are located. No build step is required.
 
 ## Features
 
-- Dashboard with product count, total units, inventory value, category breakdown, and low-stock watch.
-- Create, search, update, and delete products. Product IDs are unique without regard to letter case.
-- Product search matches Product ID or Product Name; category filtering can be combined with search.
-- Quantity and price validation on both the browser and server.
-- Confirmation before a product is permanently deleted.
-- Responsive navigation, accessible form labels, and success/error notifications.
+- Add products with Product ID, name, category, quantity, unit price, and supplier.
+- Search by Product ID or Product Name; edit product details and stock quantity.
+- Delete products after confirmation.
+- Dashboard totals for product count, total units, and inventory value (`quantity × price`).
+- Required-field, quantity, price, and duplicate Product ID validation.
+- Responsive navigation, a searchable product table, and success/error notifications.
 
-## REST API
+## Browser storage
 
-All endpoints return JSON except a successful delete, which returns `204 No Content`.
+Products are saved under `inventory-management-products-v1` in `localStorage`. Data remains available after refreshing or reopening the site in the same browser profile and origin. It is not shared between users or browsers, and clearing site data removes it. `localhost`, a local file, and the published GitHub Pages URL have separate storage.
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/health` | Check server availability |
-| `GET` | `/api/products` | List all products |
-| `GET` | `/api/products?search=keyboard` | Search Product ID or Product Name |
-| `GET` | `/api/products?category=Electronics` | Filter by category |
-| `GET` | `/api/products/:productId` | Get one product |
-| `POST` | `/api/products` | Add a product |
-| `PUT` | `/api/products/:productId` | Update product details and quantity |
-| `DELETE` | `/api/products/:productId` | Delete a product |
-| `GET` | `/api/summary` | Get product count, quantity, stock value, and low-stock count |
-| `GET` | `/api/stock-value` | Get total stock value |
-
-Example request body for adding or updating a product:
-
-```json
-{
-  "product_id": "PRD-1001",
-  "product_name": "Wireless Keyboard",
-  "category": "Electronics",
-  "quantity": 24,
-  "price": 49.99,
-  "supplier": "Northstar Supply"
-}
-```
-
-The database table is created automatically at startup. Set `DATABASE_PATH` in `.env` to change its location. The `.env` file and SQLite database are excluded from Git.
+The repository's `backend/` directory is not included in the Pages deployment and is not used by this static website.
