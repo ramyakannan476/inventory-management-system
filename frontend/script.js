@@ -1,4 +1,6 @@
-const API_URL = '/api/inventory';
+const configuredApiUrl = (window.INVENTORY_API_BASE_URL || '').trim().replace(/\/+$/, '');
+const isGitHubPages = window.location.hostname.endsWith('github.io');
+const API_URL = configuredApiUrl || (isGitHubPages ? null : '/api/inventory');
 
 const elements = {
   addForm: document.querySelector('#add-form'),
@@ -41,6 +43,10 @@ function showInlineMessage(container, message, isError = false) {
 }
 
 async function request(path = '', options = {}) {
+  if (!API_URL) {
+    throw new Error('The Inventory API is not configured for GitHub Pages. Deploy the backend and set the repository Actions variable INVENTORY_API_URL to its HTTPS API URL ending in /api/inventory.');
+  }
+
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
@@ -52,6 +58,9 @@ async function request(path = '', options = {}) {
     });
   } catch (error) {
     if (error instanceof TypeError) {
+      if (isGitHubPages) {
+        throw new Error('Cannot reach the configured Inventory API. Check that the backend is online, uses HTTPS, and allows this site in its CORS_ORIGIN setting.');
+      }
       throw new Error('Cannot connect to the inventory API. Start the backend with "npm start" from the backend folder, then reload this page.');
     }
     throw error;
