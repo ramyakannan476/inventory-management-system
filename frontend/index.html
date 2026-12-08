@@ -62,21 +62,131 @@
         </article>
       </section>
 
-      <section class="panel" id="add-product">
-        <div class="section-heading">
-          <div><p class="eyebrow">INVENTORY OPERATIONS</p><h2>Add Product</h2></div>
-          <span class="section-number">01</span>
+      <section class="add-product-page" id="add-product" aria-labelledby="add-product-title">
+        <nav class="add-breadcrumb" aria-label="Breadcrumb">
+          <a href="#dashboard">Dashboard</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Add product</span>
+        </nav>
+
+        <header class="add-page-heading">
+          <div class="add-heading-copy">
+            <div class="add-product-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="m4.5 7.8 7.5 4.4 7.5-4.4M12 12.2V21m-4-15.9 8 4.6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div>
+              <p class="add-overline">CATALOG MANAGEMENT</p>
+              <h2 id="add-product-title">Add New Product</h2>
+              <p class="add-page-subtitle">Create and manage your inventory products.</p>
+            </div>
+          </div>
+          <a class="button button-secondary add-back-button" href="#products">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M15.8 10H4.2m0 0 4.4-4.4M4.2 10l4.4 4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Back to Products
+          </a>
+        </header>
+
+        <div class="add-product-layout">
+          <form id="add-form" class="add-form-main">
+            <section class="add-form-card" aria-labelledby="basic-info-title">
+              <div class="add-card-heading">
+                <span class="add-card-icon add-card-icon-blue" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" fill="none"><path d="M4 5.2h12M4 10h8m-8 4.8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="14.8" cy="10" r="1.2" fill="currentColor"/></svg>
+                </span>
+                <div><h3 id="basic-info-title">Basic Information</h3><p>Start with the essentials for your catalog.</p></div>
+                <span class="add-card-step">01</span>
+              </div>
+              <div class="add-fields-grid">
+                <label class="add-field add-field-wide">
+                  <span>Product Name <span class="required-mark" aria-hidden="true">*</span></span>
+                  <input name="productName" type="text" maxlength="120" required autocomplete="off" placeholder="e.g. Wireless noise-cancelling headphones">
+                </label>
+                <label class="add-field">
+                  <span>Product SKU / ID <span class="required-mark" aria-hidden="true">*</span></span>
+                  <input name="productId" type="text" maxlength="80" required autocomplete="off" placeholder="e.g. AUDIO-1042">
+                  <small>Your unique product identifier.</small>
+                </label>
+                <label class="add-field">
+                  <span>Category <span class="required-mark" aria-hidden="true">*</span></span>
+                  <input name="category" type="text" maxlength="80" list="product-categories" required placeholder="Choose or enter a category">
+                  <datalist id="product-categories">
+                    <option value="Electronics"></option>
+                    <option value="Accessories"></option>
+                    <option value="Clothing"></option>
+                    <option value="Home & Living"></option>
+                  </datalist>
+                </label>
+                <label class="add-field add-field-wide">
+                  <span>Supplier <span class="required-mark" aria-hidden="true">*</span></span>
+                  <input name="supplier" type="text" maxlength="120" required autocomplete="organization" placeholder="Enter supplier or vendor name">
+                </label>
+              </div>
+            </section>
+
+            <section class="add-form-card" aria-labelledby="pricing-stock-title">
+              <div class="add-card-heading">
+                <span class="add-card-icon add-card-icon-violet" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" fill="none"><path d="M10 2.8v14.4M13.5 5.5c-.6-.8-1.6-1.2-3-1.2-1.9 0-3.1.9-3.1 2.3 0 3.7 6.2 1.3 6.2 5 0 1.5-1.3 2.5-3.4 2.5-1.4 0-2.6-.5-3.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </span>
+                <div><h3 id="pricing-stock-title">Pricing &amp; Inventory</h3><p>Set your unit price and opening stock level.</p></div>
+                <span class="add-card-step">02</span>
+              </div>
+              <div class="add-fields-grid">
+                <label class="add-field">
+                  <span>Unit Price <span class="required-mark" aria-hidden="true">*</span></span>
+                  <div class="add-input-with-prefix">
+                    <span aria-hidden="true">¤</span>
+                    <input name="price" type="number" min="0" step="any" required inputmode="decimal" placeholder="0.00">
+                  </div>
+                  <small>Used to calculate your total stock value.</small>
+                </label>
+                <label class="add-field">
+                  <span>Available Quantity <span class="required-mark" aria-hidden="true">*</span></span>
+                  <input name="quantity" type="number" min="0" step="1" required inputmode="numeric" placeholder="0">
+                  <small>Enter the number of units in stock.</small>
+                </label>
+              </div>
+            </section>
+
+            <div id="add-form-message" class="add-form-message" role="status" aria-live="polite" hidden></div>
+            <div class="add-form-actions">
+              <a class="button add-cancel-button" href="#products">Cancel</a>
+              <div class="add-submit-actions">
+                <button class="button add-secondary-submit" type="submit" name="action" value="add-another">Save &amp; Add Another</button>
+                <button class="button add-primary-submit" type="submit" name="action" value="save">
+                  Save Product
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m0 0-4.2-4.2M15 10l-4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <aside class="add-product-aside" aria-label="Product preview">
+            <div class="product-preview-card">
+              <div class="preview-card-top"><span>LIVE PREVIEW</span><span class="preview-live-dot" aria-label="Updates as you type"></span></div>
+              <div class="preview-art" aria-hidden="true">
+                <div class="preview-art-glow"></div>
+                <svg viewBox="0 0 96 96" fill="none"><path d="m48 13 32 18v34L48 83 16 65V31l32-18Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="m18 32 30 17 30-17M48 49v33M34 23l31 18" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M67 16v12m-6-6h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              </div>
+              <p class="preview-eyebrow">PRODUCT PREVIEW</p>
+              <h3 id="product-preview-name">Your product name</h3>
+              <p id="product-preview-category" class="preview-category">Category will appear here</p>
+              <div class="preview-divider"></div>
+              <div class="preview-metrics">
+                <div><span>UNIT PRICE</span><strong id="product-preview-price">0</strong></div>
+                <div><span>IN STOCK</span><strong id="product-preview-quantity">0</strong></div>
+              </div>
+              <div class="preview-stock-value"><span>Opening stock value</span><strong id="product-preview-value">0</strong></div>
+            </div>
+            <div class="add-tip-card">
+              <span class="add-tip-icon" aria-hidden="true">✦</span>
+              <div><strong>Keep your catalog tidy</strong><p>Use a consistent SKU format to find and update products faster.</p></div>
+            </div>
+          </aside>
         </div>
-        <p class="section-description">Enter product details to add a record to your inventory.</p>
-        <form id="add-form" class="form-grid">
-          <label>Product ID<input name="productId" type="text" maxlength="80" required placeholder="e.g. PRD-1001"></label>
-          <label>Product Name<input name="productName" type="text" maxlength="120" required placeholder="Enter product name"></label>
-          <label>Category<input name="category" type="text" maxlength="80" required placeholder="e.g. Electronics"></label>
-          <label>Quantity<input name="quantity" type="number" min="0" step="1" required placeholder="0"></label>
-          <label>Price<input name="price" type="number" min="0" step="any" required placeholder="0.00"></label>
-          <label>Supplier<input name="supplier" type="text" maxlength="120" required placeholder="Enter supplier name"></label>
-          <div class="form-actions"><button class="button button-primary" type="submit">Save product</button></div>
-        </form>
       </section>
 
       <section class="panel" id="products">

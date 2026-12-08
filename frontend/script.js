@@ -13,7 +13,13 @@ const elements = {
   searchResult: document.querySelector('#search-result'),
   stockValueResult: document.querySelector('#stock-value-result'),
   updateFields: document.querySelector('#update-fields'),
-  updateMessage: document.querySelector('#update-message')
+  updateMessage: document.querySelector('#update-message'),
+  addFormMessage: document.querySelector('#add-form-message'),
+  productPreviewName: document.querySelector('#product-preview-name'),
+  productPreviewCategory: document.querySelector('#product-preview-category'),
+  productPreviewPrice: document.querySelector('#product-preview-price'),
+  productPreviewQuantity: document.querySelector('#product-preview-quantity'),
+  productPreviewValue: document.querySelector('#product-preview-value')
 };
 
 function showMessage(message, isError = false) {
@@ -120,19 +126,82 @@ function formValues(form) {
   return Object.fromEntries(new FormData(form).entries());
 }
 
+function showAddFormMessage(message, isError = false) {
+  elements.addFormMessage.textContent = message;
+  elements.addFormMessage.classList.toggle('error', isError);
+  elements.addFormMessage.setAttribute('role', isError ? 'alert' : 'status');
+  elements.addFormMessage.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+  elements.addFormMessage.hidden = false;
+}
+
+function updateProductPreview() {
+  const values = formValues(elements.addForm);
+  const productName = values.productName.trim();
+  const category = values.category.trim();
+  const price = Number(values.price);
+  const quantity = Number(values.quantity);
+
+  elements.productPreviewName.textContent = productName || 'Your product name';
+  elements.productPreviewCategory.textContent = category || 'Category will appear here';
+  elements.productPreviewPrice.textContent = formatNumber(Number.isFinite(price) ? price : 0);
+  elements.productPreviewQuantity.textContent = formatNumber(Number.isFinite(quantity) ? quantity : 0);
+  elements.productPreviewValue.textContent = formatNumber(
+    (Number.isFinite(price) ? price : 0) * (Number.isFinite(quantity) ? quantity : 0)
+  );
+}
+
+elements.addForm.querySelectorAll('input[type="text"][required]').forEach((input) => {
+  input.addEventListener('input', () => {
+    input.setCustomValidity(input.value.trim() ? '' : 'Please enter a value.');
+  });
+});
+elements.addForm.addEventListener('input', updateProductPreview);
+
 elements.addForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  const submitButton = event.submitter;
+  const addAnother = submitButton && submitButton.value === 'add-another';
+  const submitButtons = elements.addForm.querySelectorAll('button[type="submit"]');
+  const values = formValues(elements.addForm);
+  const product = {
+    productId: values.productId.trim(),
+    productName: values.productName.trim(),
+    category: values.category.trim(),
+    quantity: Number(values.quantity),
+    price: Number(values.price),
+    supplier: values.supplier.trim()
+  };
+
+  submitButtons.forEach((button) => { button.disabled = true; });
+  elements.addForm.setAttribute('aria-busy', 'true');
+  elements.addFormMessage.hidden = true;
   try {
     const result = await request('', {
       method: 'POST',
-      body: JSON.stringify(formValues(elements.addForm))
+      body: JSON.stringify(product)
     });
     elements.addForm.reset();
-    showMessage(result.message);
-    await refreshProducts();
-    await refreshStockValue();
+    updateProductPreview();
+
+    try {
+      await Promise.all([refreshProducts(), refreshStockValue()]);
+    } catch (error) {
+      showAddFormMessage(`Product saved, but the inventory summary could not refresh: ${error.message}`, true);
+      return;
+    }
+
+    if (addAnother) {
+      showAddFormMessage(result.message);
+      elements.addForm.elements.productName.focus();
+    } else {
+      showMessage(result.message);
+      window.location.hash = '#products';
+    }
   } catch (error) {
-    showMessage(error.message, true);
+    showAddFormMessage(error.message, true);
+  } finally {
+    submitButtons.forEach((button) => { button.disabled = false; });
+    elements.addForm.removeAttribute('aria-busy');
   }
 });
 
