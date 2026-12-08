@@ -1,83 +1,71 @@
 # Inventory Management System
 
-A web-based inventory application built with HTML, CSS, JavaScript, Node.js, Express, and SQLite.
-
-## Technologies
-
-- HTML5, CSS3, and browser JavaScript
-- Node.js and Express.js REST API
-- SQLite database using `better-sqlite3`
+A responsive inventory dashboard built with HTML, CSS, and vanilla JavaScript, backed by an Express REST API and a persistent SQLite database.
 
 ## Requirements
 
-- Node.js and npm
-- Visual Studio Code (optional)
+- Node.js 20 or newer
+- npm (included with Node.js)
 
-## Run the application
+## Run in VS Code
 
-1. Open a terminal in the project root.
+1. Open this project folder in VS Code.
+2. Open **Terminal → New Terminal**.
+3. Install dependencies:
 
-2. Install the workspace dependencies:
-
-   ```powershell
+   ```sh
    npm install
    ```
 
-3. Start the server:
+4. The included `.env` uses port `3000` and stores the database at `backend/data/inventory.db`. Adjust either value if needed.
+5. Start the server:
 
-   ```powershell
-   npm start
+   ```sh
+   npm run dev
    ```
 
-4. Open [http://localhost:3000](http://localhost:3000) in a browser.
+   For a normal production-style start, use `npm start`.
 
-The SQLite database is created automatically as `backend/inventory.db` when the server starts. Database files are local data and are intentionally excluded from Git.
+6. Open [http://localhost:3000](http://localhost:3000) in your browser. The Express server serves the frontend and API from the same origin.
+7. Press **Ctrl+C** in the terminal to stop the server. Your inventory remains in the SQLite database after restart.
 
-## Deploy the frontend to GitHub Pages
+## Features
 
-The frontend is a static site and can be deployed to GitHub Pages. The workflow in `.github/workflows/pages.yml` publishes the contents of `frontend/` when changes are pushed to `main` (or when manually run from the Actions tab). In the repository settings, set **Pages > Build and deployment > Source** to **GitHub Actions**.
+- Dashboard with product count, total units, inventory value, category breakdown, and low-stock watch.
+- Create, search, update, and delete products. Product IDs are unique without regard to letter case.
+- Product search matches Product ID or Product Name; category filtering can be combined with search.
+- Quantity and price validation on both the browser and server.
+- Confirmation before a product is permanently deleted.
+- Responsive navigation, accessible form labels, and success/error notifications.
 
-The HTML loads `style.css`, `config.js`, and `script.js` using relative paths, so they work under the project URL `https://ramyakannan476.github.io/ims/`. The deployment workflow writes the frontend API configuration from the `INVENTORY_API_URL` Actions repository variable. Set that variable to the backend's full HTTPS API URL, including `/api/inventory` (for example, `https://your-backend.example.com/api/inventory`). Until it is set, the UI loads but reports that its API is not configured. Do not use a `localhost` URL for the deployed site.
+## REST API
 
-## Deploy the Express and SQLite backend
+All endpoints return JSON except a successful delete, which returns `204 No Content`.
 
-GitHub Pages cannot run Node.js or SQLite. Deploy `backend/` separately to a Node.js host that supports a persistent disk/volume, then configure:
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | Check server availability |
+| `GET` | `/api/products` | List all products |
+| `GET` | `/api/products?search=keyboard` | Search Product ID or Product Name |
+| `GET` | `/api/products?category=Electronics` | Filter by category |
+| `GET` | `/api/products/:productId` | Get one product |
+| `POST` | `/api/products` | Add a product |
+| `PUT` | `/api/products/:productId` | Update product details and quantity |
+| `DELETE` | `/api/products/:productId` | Delete a product |
+| `GET` | `/api/summary` | Get product count, quantity, stock value, and low-stock count |
+| `GET` | `/api/stock-value` | Get total stock value |
 
-- Build command: `npm install`
-- Start command: `npm start`
-- `CORS_ORIGIN`: `https://ramyakannan476.github.io`
-- `DATABASE_PATH`: an absolute path on the host's persistent disk, such as `/var/data/inventory.db`
-- `PORT`: use the port supplied by the host (the app defaults to `3000` locally)
+Example request body for adding or updating a product:
 
-The backend uses the existing SQLite schema and creates the database at `DATABASE_PATH` if needed. If migrating existing inventory, securely copy the existing `backend/inventory.db` to that persistent location before starting the service; do not commit database files. Once the backend is online, set the repository Actions variable `INVENTORY_API_URL` to `https://<backend-host>/api/inventory`, then push or manually rerun the Pages workflow.
-
-SQLite is suitable for a single backend instance with persistent storage. Do not run multiple app instances against a local SQLite file; for that scale, migrate to a managed database.
-
-## Inventory operations
-
-- Add a product with a unique Product ID
-- Display all products
-- Search for a product by ID
-- Load and update a product's name, category, quantity, price, and supplier by ID
-- Delete a product by ID
-- Calculate total stock value as quantity multiplied by price
-
-## Project structure
-
-```text
-frontend/
-  index.html
-  style.css
-  script.js
-backend/
-  server.js
-  database.js
-  package.json
-  package-lock.json
-  routes/
-    inventory.js
-package.json
-package-lock.json
-README.md
-.gitignore
+```json
+{
+  "product_id": "PRD-1001",
+  "product_name": "Wireless Keyboard",
+  "category": "Electronics",
+  "quantity": 24,
+  "price": 49.99,
+  "supplier": "Northstar Supply"
+}
 ```
+
+The database table is created automatically at startup. Set `DATABASE_PATH` in `.env` to change its location. The `.env` file and SQLite database are excluded from Git.

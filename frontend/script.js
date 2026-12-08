@@ -1,395 +1,515 @@
-const configuredApiUrl = (window.INVENTORY_API_BASE_URL || '').trim().replace(/\/+$/, '');
-const isGitHubPages = window.location.hostname.endsWith('github.io');
-const API_URL = configuredApiUrl || (isGitHubPages ? null : '/api/inventory');
-
-const elements = {
-  addForm: document.querySelector('#add-form'),
-  updateForm: document.querySelector('#update-form'),
-  searchForm: document.querySelector('#search-form'),
-  deleteForm: document.querySelector('#delete-form'),
-  tableBody: document.querySelector('#products-table-body'),
-  globalMessage: document.querySelector('#global-message'),
-  productCount: document.querySelector('#product-count'),
-  unitCount: document.querySelector('#unit-count'),
-  dashboardStockValue: document.querySelector('#dashboard-stock-value'),
-  searchResult: document.querySelector('#search-result'),
-  stockValueResult: document.querySelector('#stock-value-result'),
-  updateFields: document.querySelector('#update-fields'),
-  updateMessage: document.querySelector('#update-message'),
-  addFormMessage: document.querySelector('#add-form-message'),
-  productPreviewName: document.querySelector('#product-preview-name'),
-  productPreviewCategory: document.querySelector('#product-preview-category'),
-  productPreviewPrice: document.querySelector('#product-preview-price'),
-  productPreviewQuantity: document.querySelector('#product-preview-quantity'),
-  productPreviewValue: document.querySelector('#product-preview-value')
+const state = {
+  products: [],
+  categories: [],
+  view: "dashboard",
+  searchTimer: null,
+  requestNumber: 0,
+  editingProductId: null
 };
 
-function showMessage(message, isError = false) {
-  elements.globalMessage.textContent = message;
-  elements.globalMessage.classList.toggle('error', isError);
-  elements.globalMessage.hidden = false;
-  window.clearTimeout(showMessage.timeoutId);
-  showMessage.timeoutId = window.setTimeout(() => {
-    elements.globalMessage.hidden = true;
-  }, 5000);
-}
+const elements = {
+  dashboardView: document.querySelector("#dashboard-view"),
+  productsView: document.querySelector("#products-view"),
+  breadcrumb: document.querySelector("#breadcrumb-current"),
+  totalProducts: document.querySelector("#total-products"),
+  totalQuantity: document.querySelector("#total-quantity"),
+  totalValue: document.querySelector("#total-value"),
+  lowStockCount: document.querySelector("#low-stock-count"),
+  lowStockList: document.querySelector("#low-stock-list"),
+  categoryList: document.querySelector("#category-list"),
+  recentBody: document.querySelector("#recent-products-body"),
+  productBody: document.querySelector("#products-table-body"),
+  productEmpty: document.querySelector("#products-empty"),
+  emptyTitle: document.querySelector("#empty-title"),
+  emptyDescription: document.querySelector("#empty-description"),
+  resultCount: document.querySelector("#result-count"),
+  sidebarCount: document.querySelector("#sidebar-product-count"),
+  search: document.querySelector("#product-search"),
+  categoryFilter: document.querySelector("#category-filter"),
+  dialog: document.querySelector("#product-dialog"),
+  form: document.querySelector("#product-form"),
+  dialogTitle: document.querySelector("#dialog-title"),
+  dialogEyebrow: document.querySelector("#dialog-eyebrow"),
+  dialogDescription: document.querySelector("#dialog-description"),
+  saveButton: document.querySelector("#save-product"),
+  formError: document.querySelector("#form-error"),
+  toastRegion: document.querySelector("#toast-region"),
+  sidebar: document.querySelector("#sidebar"),
+  sidebarScrim: document.querySelector("#sidebar-scrim")
+};
 
-function showInlineMessage(container, message, isError = false) {
-  container.replaceChildren();
-  const notice = document.createElement('p');
-  notice.className = `inline-notice${isError ? ' error' : ''}`;
-  notice.textContent = message;
-  container.append(notice);
-}
+const currencyFormatter = new Intl.NumberFormat(undefined, {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 2
+});
+const numberFormatter = new Intl.NumberFormat();
+const dateFormatter = new Intl.DateTimeFormat(undefined, {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric"
+});
 
-async function request(path = '', options = {}) {
-  if (!API_URL) {
-    throw new Error('The Inventory API is not configured for GitHub Pages. Deploy the backend and set the repository Actions variable INVENTORY_API_URL to its HTTPS API URL ending in /api/inventory.');
-  }
-
+async function api(url, options = {}) {
   let response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await fetch(url, {
       ...options,
       headers: {
-        'Content-Type': 'application/json',
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...options.headers
       }
     });
-  } catch (error) {
-    if (error instanceof TypeError) {
-      if (isGitHubPages) {
-        throw new Error('Cannot reach the configured Inventory API. Check that the backend is online, uses HTTPS, and allows this site in its CORS_ORIGIN setting.');
-      }
-      throw new Error('Cannot connect to the inventory API. Start the backend with "npm start" from the backend folder, then reload this page.');
-    }
-    throw error;
+  } catch {
+    throw new Error("Could not reach the server. Check that the application is running.");
   }
 
-  const contentType = response.headers.get('content-type') || '';
-  const responseBody = contentType.includes('application/json')
-    ? await response.json()
-    : { error: `The server returned an unexpected response (HTTP ${response.status}).` };
+  if (response.status === 204) {
+    return null;
+  }
+
+  const contentType = response.headers.get("content-type") || "";
+  const payload = contentType.includes("application/json") ? await response.json() : null;
   if (!response.ok) {
-    throw new Error(responseBody.error || `The request failed (HTTP ${response.status}).`);
+    throw new Error(payload?.error || `The request failed (${response.status}).`);
   }
-  return responseBody;
+  return payload;
 }
 
-function formatNumber(value) {
-  return Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+function formatCurrency(value) {
+  return currencyFormatter.format(Number(value) || 0);
 }
 
-function appendCell(row, value) {
-  const cell = document.createElement('td');
-  cell.textContent = value;
+function createProductCell(product) {
+  const cell = document.createElement("div");
+  cell.className = "product-cell";
+
+  const initial = document.createElement("span");
+  initial.className = "product-initial";
+  initial.setAttribute("aria-hidden", "true");
+  initial.textContent = product.product_name.trim().charAt(0).toUpperCase() || "?";
+
+  const copy = document.createElement("span");
+  copy.className = "product-cell-copy";
+
+  const name = document.createElement("strong");
+  name.textContent = product.product_name;
+  const supplier = document.createElement("span");
+  supplier.textContent = product.supplier;
+
+  copy.append(name, supplier);
+  cell.append(initial, copy);
+  return cell;
+}
+
+function addCell(row, content, className = "") {
+  const cell = document.createElement("td");
+  if (content instanceof Node) {
+    cell.append(content);
+  } else {
+    cell.textContent = content;
+  }
+  if (className) {
+    cell.className = className;
+  }
   row.append(cell);
+  return cell;
+}
+
+function renderRecentProducts(products) {
+  elements.recentBody.replaceChildren();
+  const recent = [...products]
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+    .slice(0, 5);
+
+  if (recent.length === 0) {
+    const row = document.createElement("tr");
+    const cell = addCell(row, "Add a product to see your inventory updates here.");
+    cell.colSpan = 5;
+    cell.className = "table-muted";
+    cell.style.textAlign = "center";
+    elements.recentBody.append(row);
+    return;
+  }
+
+  for (const product of recent) {
+    const row = document.createElement("tr");
+    addCell(row, createProductCell(product));
+
+    const category = document.createElement("span");
+    category.className = "category-pill";
+    category.textContent = product.category;
+    addCell(row, category);
+    addCell(row, numberFormatter.format(product.quantity), "table-number");
+    addCell(row, formatCurrency(product.price), "table-muted");
+    addCell(row, formatCurrency(product.quantity * product.price), "table-number");
+    elements.recentBody.append(row);
+  }
+}
+
+function renderCategories(products) {
+  elements.categoryList.replaceChildren();
+  const totals = new Map();
+  for (const product of products) {
+    totals.set(product.category, (totals.get(product.category) || 0) + product.quantity);
+  }
+
+  const categories = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (categories.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "category-empty";
+    empty.textContent = "Your category breakdown will appear here.";
+    elements.categoryList.append(empty);
+    return;
+  }
+
+  const maximum = Math.max(...categories.map(([, quantity]) => quantity), 1);
+  for (const [name, quantity] of categories) {
+    const row = document.createElement("div");
+    row.className = "category-row";
+    const label = document.createElement("span");
+    label.className = "category-name";
+    label.title = name;
+    label.textContent = name;
+    const track = document.createElement("span");
+    track.className = "category-track";
+    track.setAttribute("aria-label", `${name}: ${numberFormatter.format(quantity)} units`);
+    const fill = document.createElement("span");
+    fill.className = "category-fill";
+    fill.style.width = `${Math.max((quantity / maximum) * 100, 2)}%`;
+    track.append(fill);
+    const count = document.createElement("span");
+    count.className = "category-quantity";
+    count.textContent = numberFormatter.format(quantity);
+    row.append(label, track, count);
+    elements.categoryList.append(row);
+  }
+}
+
+function renderLowStock(products) {
+  const lowStock = products
+    .filter((product) => product.quantity <= 5)
+    .sort((a, b) => a.quantity - b.quantity || a.product_name.localeCompare(b.product_name));
+  elements.lowStockCount.textContent = `${lowStock.length} ${lowStock.length === 1 ? "item" : "items"}`;
+  elements.lowStockList.replaceChildren();
+
+  if (lowStock.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "low-stock-empty";
+    empty.textContent = "All products are sufficiently stocked.";
+    elements.lowStockList.append(empty);
+    return;
+  }
+
+  for (const product of lowStock.slice(0, 4)) {
+    const row = document.createElement("div");
+    row.className = "low-stock-item";
+    const initial = document.createElement("span");
+    initial.className = "product-initial";
+    initial.setAttribute("aria-hidden", "true");
+    initial.textContent = product.product_name.charAt(0).toUpperCase() || "?";
+    const copy = document.createElement("span");
+    copy.className = "low-stock-copy";
+    const name = document.createElement("strong");
+    name.textContent = product.product_name;
+    const id = document.createElement("span");
+    id.textContent = product.product_id;
+    copy.append(name, id);
+    const quantity = document.createElement("span");
+    quantity.className = `stock-badge${product.quantity > 0 ? " stock-ok" : ""}`;
+    quantity.textContent = `${numberFormatter.format(product.quantity)} left`;
+    row.append(initial, copy, quantity);
+    elements.lowStockList.append(row);
+  }
+}
+
+function renderSummary(summary) {
+  elements.totalProducts.textContent = numberFormatter.format(summary.totalProducts);
+  elements.totalQuantity.textContent = numberFormatter.format(summary.totalQuantity);
+  elements.totalValue.textContent = formatCurrency(summary.totalStockValue);
+  elements.sidebarCount.textContent = numberFormatter.format(summary.totalProducts);
 }
 
 function renderProducts(products) {
-  elements.tableBody.replaceChildren();
+  elements.productBody.replaceChildren();
+  elements.resultCount.textContent = `${products.length} ${products.length === 1 ? "product" : "products"}`;
+
   if (products.length === 0) {
-    const row = document.createElement('tr');
-    const cell = document.createElement('td');
-    cell.className = 'empty-state';
-    cell.colSpan = 6;
-    cell.textContent = 'No Products Found';
-    row.append(cell);
-    elements.tableBody.append(row);
-    elements.productCount.textContent = '0';
-    elements.unitCount.textContent = '0';
+    const hasFilters = Boolean(elements.search.value.trim() || elements.categoryFilter.value);
+    elements.productEmpty.hidden = false;
+    elements.emptyTitle.textContent = hasFilters ? "No matching products" : "No products yet";
+    elements.emptyDescription.textContent = hasFilters
+      ? "Try a different search term or category filter."
+      : "Add your first product to start tracking inventory.";
     return;
   }
 
-  let totalUnits = 0;
+  elements.productEmpty.hidden = true;
   for (const product of products) {
-    totalUnits += product.quantity;
-    const row = document.createElement('tr');
-    appendCell(row, product.productId);
-    appendCell(row, product.productName);
-    appendCell(row, product.category);
-    appendCell(row, formatNumber(product.quantity));
-    appendCell(row, formatNumber(product.price));
-    appendCell(row, product.supplier);
-    elements.tableBody.append(row);
+    const row = document.createElement("tr");
+    addCell(row, createProductCell(product));
+    addCell(row, product.product_id, "id-code");
+
+    const category = document.createElement("span");
+    category.className = "category-pill";
+    category.textContent = product.category;
+    addCell(row, category);
+
+    const quantity = document.createElement("span");
+    quantity.className = `stock-badge${product.quantity > 5 ? " stock-ok" : ""}`;
+    quantity.textContent = numberFormatter.format(product.quantity);
+    addCell(row, quantity);
+    addCell(row, formatCurrency(product.price), "table-muted");
+    addCell(row, formatCurrency(product.quantity * product.price), "table-number");
+    addCell(row, product.supplier, "table-muted");
+
+    const actions = document.createElement("div");
+    actions.className = "action-group";
+    const edit = document.createElement("button");
+    edit.className = "row-action";
+    edit.type = "button";
+    edit.setAttribute("aria-label", `Edit ${product.product_name}`);
+    edit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3 15.7 5 4.9 15.8z"/></svg><span>Edit</span>';
+    edit.addEventListener("click", () => openEditDialog(product));
+    const remove = document.createElement("button");
+    remove.className = "row-action delete";
+    remove.type = "button";
+    remove.setAttribute("aria-label", `Delete ${product.product_name}`);
+    remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg><span>Delete</span>';
+    remove.addEventListener("click", () => deleteProduct(product));
+    actions.append(edit, remove);
+    addCell(row, actions);
+    elements.productBody.append(row);
   }
-  elements.productCount.textContent = formatNumber(products.length);
-  elements.unitCount.textContent = formatNumber(totalUnits);
 }
 
-async function refreshProducts() {
-  const { products } = await request();
-  renderProducts(products);
-  return products;
+function updateCategoryOptions(products) {
+  const selected = elements.categoryFilter.value;
+  state.categories = [...new Set(products.map((product) => product.category))]
+    .sort((a, b) => a.localeCompare(b));
+  elements.categoryFilter.replaceChildren(new Option("All categories", ""));
+  for (const category of state.categories) {
+    elements.categoryFilter.add(new Option(category, category));
+  }
+  if (state.categories.includes(selected)) {
+    elements.categoryFilter.value = selected;
+  }
 }
 
-async function refreshStockValue() {
-  const result = await request('/total-stock-value');
-  const value = formatNumber(result.totalStockValue);
-  elements.stockValueResult.textContent = value;
-  elements.dashboardStockValue.textContent = value;
-  return result;
+async function loadInventory() {
+  const [products, summary] = await Promise.all([
+    api("/api/products"),
+    api("/api/summary")
+  ]);
+  state.products = products;
+  renderSummary(summary);
+  renderCategories(products);
+  renderLowStock(products);
+  renderRecentProducts(products);
+  updateCategoryOptions(products);
+  await loadFilteredProducts();
 }
 
-function formValues(form) {
-  return Object.fromEntries(new FormData(form).entries());
-}
+async function loadFilteredProducts() {
+  const requestNumber = ++state.requestNumber;
+  const parameters = new URLSearchParams();
+  const search = elements.search.value.trim();
+  const category = elements.categoryFilter.value;
+  if (search) parameters.set("search", search);
+  if (category) parameters.set("category", category);
 
-function showAddFormMessage(message, isError = false) {
-  elements.addFormMessage.textContent = message;
-  elements.addFormMessage.classList.toggle('error', isError);
-  elements.addFormMessage.setAttribute('role', isError ? 'alert' : 'status');
-  elements.addFormMessage.setAttribute('aria-live', isError ? 'assertive' : 'polite');
-  elements.addFormMessage.hidden = false;
-}
-
-function updateProductPreview() {
-  const values = formValues(elements.addForm);
-  const productName = values.productName.trim();
-  const category = values.category.trim();
-  const price = Number(values.price);
-  const quantity = Number(values.quantity);
-
-  elements.productPreviewName.textContent = productName || 'Your product name';
-  elements.productPreviewCategory.textContent = category || 'Category will appear here';
-  elements.productPreviewPrice.textContent = formatNumber(Number.isFinite(price) ? price : 0);
-  elements.productPreviewQuantity.textContent = formatNumber(Number.isFinite(quantity) ? quantity : 0);
-  elements.productPreviewValue.textContent = formatNumber(
-    (Number.isFinite(price) ? price : 0) * (Number.isFinite(quantity) ? quantity : 0)
-  );
-}
-
-elements.addForm.querySelectorAll('input[type="text"][required]').forEach((input) => {
-  input.addEventListener('input', () => {
-    input.setCustomValidity(input.value.trim() ? '' : 'Please enter a value.');
-  });
-});
-elements.addForm.addEventListener('input', updateProductPreview);
-
-elements.addForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const submitButton = event.submitter;
-  const addAnother = submitButton && submitButton.value === 'add-another';
-  const submitButtons = elements.addForm.querySelectorAll('button[type="submit"]');
-  const values = formValues(elements.addForm);
-  const product = {
-    productId: values.productId.trim(),
-    productName: values.productName.trim(),
-    category: values.category.trim(),
-    quantity: Number(values.quantity),
-    price: Number(values.price),
-    supplier: values.supplier.trim()
-  };
-
-  submitButtons.forEach((button) => { button.disabled = true; });
-  elements.addForm.setAttribute('aria-busy', 'true');
-  elements.addFormMessage.hidden = true;
   try {
-    const result = await request('', {
-      method: 'POST',
+    const suffix = parameters.size ? `?${parameters.toString()}` : "";
+    const products = await api(`/api/products${suffix}`);
+    if (requestNumber === state.requestNumber) {
+      renderProducts(products);
+    }
+  } catch (error) {
+    if (requestNumber === state.requestNumber) {
+      showToast(error.message, "error");
+    }
+  }
+}
+
+function showToast(message, type = "success") {
+  const toast = document.createElement("div");
+  toast.className = `toast${type === "error" ? " toast-error" : ""}`;
+  const mark = document.createElement("span");
+  mark.className = "toast-mark";
+  mark.setAttribute("aria-hidden", "true");
+  mark.textContent = type === "error" ? "!" : "✓";
+  const text = document.createElement("span");
+  text.className = "toast-message";
+  text.textContent = message;
+  toast.append(mark, text);
+  elements.toastRegion.append(toast);
+  window.setTimeout(() => toast.remove(), 4200);
+}
+
+function setView(view) {
+  state.view = view === "products" ? "products" : "dashboard";
+  const isProducts = state.view === "products";
+  elements.dashboardView.classList.toggle("is-visible", !isProducts);
+  elements.dashboardView.hidden = isProducts;
+  elements.productsView.classList.toggle("is-visible", isProducts);
+  elements.productsView.hidden = !isProducts;
+  elements.breadcrumb.textContent = isProducts ? "Products" : "Overview";
+  document.querySelectorAll(".side-nav [data-view-link]").forEach((link) => {
+    const active = link.dataset.viewLink === state.view;
+    link.classList.toggle("is-active", active);
+    if (active) {
+      link.setAttribute("aria-current", "page");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  });
+  closeMobileMenu();
+  if (isProducts) {
+    elements.search.focus({ preventScroll: true });
+  }
+}
+
+function openAddDialog() {
+  state.editingProductId = null;
+  elements.form.reset();
+  elements.form.elements.product_id.disabled = false;
+  elements.dialogTitle.textContent = "Add a product";
+  elements.dialogEyebrow.textContent = "INVENTORY DETAILS";
+  elements.dialogDescription.textContent = "Enter the product details to add it to your inventory.";
+  elements.saveButton.textContent = "Add product";
+  elements.formError.hidden = true;
+  elements.formError.textContent = "";
+  elements.dialog.showModal();
+  elements.form.elements.product_id.focus();
+}
+
+function openEditDialog(product) {
+  state.editingProductId = product.product_id;
+  elements.form.elements.product_id.value = product.product_id;
+  elements.form.elements.product_id.disabled = true;
+  elements.form.elements.product_name.value = product.product_name;
+  elements.form.elements.category.value = product.category;
+  elements.form.elements.supplier.value = product.supplier;
+  elements.form.elements.quantity.value = product.quantity;
+  elements.form.elements.price.value = product.price;
+  elements.dialogTitle.textContent = "Edit product";
+  elements.dialogEyebrow.textContent = "UPDATE INVENTORY";
+  elements.dialogDescription.textContent = "Update product details, pricing, or available stock.";
+  elements.saveButton.textContent = "Save changes";
+  elements.formError.hidden = true;
+  elements.formError.textContent = "";
+  elements.dialog.showModal();
+  elements.form.elements.product_name.focus();
+}
+
+async function handleProductSubmit(event) {
+  event.preventDefault();
+  if (!elements.form.reportValidity()) {
+    return;
+  }
+
+  const formData = new FormData(elements.form);
+  const product = {
+    product_id: state.editingProductId || String(formData.get("product_id")).trim(),
+    product_name: String(formData.get("product_name")).trim(),
+    category: String(formData.get("category")).trim(),
+    quantity: Number(formData.get("quantity")),
+    price: Number(formData.get("price")),
+    supplier: String(formData.get("supplier")).trim()
+  };
+  const isEditing = Boolean(state.editingProductId);
+  const endpoint = isEditing
+    ? `/api/products/${encodeURIComponent(state.editingProductId)}`
+    : "/api/products";
+  elements.saveButton.disabled = true;
+  elements.saveButton.textContent = isEditing ? "Saving..." : "Adding...";
+  elements.formError.hidden = true;
+
+  try {
+    await api(endpoint, {
+      method: isEditing ? "PUT" : "POST",
       body: JSON.stringify(product)
     });
-    elements.addForm.reset();
-    updateProductPreview();
-
-    try {
-      await Promise.all([refreshProducts(), refreshStockValue()]);
-    } catch (error) {
-      showAddFormMessage(`Product saved, but the inventory summary could not refresh: ${error.message}`, true);
-      return;
-    }
-
-    if (addAnother) {
-      showAddFormMessage(result.message);
-      elements.addForm.elements.productName.focus();
-    } else {
-      showMessage(result.message);
-      window.location.hash = '#products';
-    }
+    elements.dialog.close();
+    await loadInventory();
+    showToast(isEditing ? "Product updated successfully." : "Product added successfully.");
   } catch (error) {
-    showAddFormMessage(error.message, true);
+    elements.formError.textContent = error.message;
+    elements.formError.hidden = false;
   } finally {
-    submitButtons.forEach((button) => { button.disabled = false; });
-    elements.addForm.removeAttribute('aria-busy');
-  }
-});
-
-document.querySelector('#refresh-products').addEventListener('click', async () => {
-  try {
-    await refreshProducts();
-    showMessage('Product list refreshed.');
-  } catch (error) {
-    showMessage(error.message, true);
-  }
-});
-
-elements.searchForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const productId = elements.searchForm.elements.productId.value.trim();
-  elements.searchResult.replaceChildren();
-  try {
-    const { product } = await request(`/${encodeURIComponent(productId)}`);
-    const card = document.createElement('div');
-    card.className = 'result-card';
-    const fields = [
-      ['Product ID', product.productId],
-      ['Product Name', product.productName],
-      ['Category', product.category],
-      ['Quantity', formatNumber(product.quantity)],
-      ['Price', formatNumber(product.price)],
-      ['Supplier', product.supplier]
-    ];
-    for (const [label, value] of fields) {
-      const item = document.createElement('div');
-      item.className = 'result-item';
-      const labelElement = document.createElement('span');
-      labelElement.textContent = label;
-      const valueElement = document.createElement('span');
-      valueElement.textContent = value;
-      item.append(labelElement, valueElement);
-      card.append(item);
-    }
-    elements.searchResult.append(card);
-  } catch (error) {
-    showInlineMessage(elements.searchResult, error.message, true);
-  }
-});
-
-let loadedUpdateProductId = null;
-
-elements.updateForm.elements.productId.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') {
-    event.preventDefault();
-    document.querySelector('#load-update-product').click();
-  }
-});
-
-document.querySelector('#load-update-product').addEventListener('click', async () => {
-  const productIdInput = elements.updateForm.elements.productId;
-  const productId = productIdInput.value.trim();
-  if (!productId) {
-    productIdInput.reportValidity();
-    return;
-  }
-
-  const loadButton = document.querySelector('#load-update-product');
-  loadButton.disabled = true;
-  elements.updateFields.disabled = true;
-  elements.updateFields.hidden = true;
-  loadedUpdateProductId = null;
-  elements.updateMessage.replaceChildren();
-
-  try {
-    const { product } = await request(`/${encodeURIComponent(productId)}`);
-    for (const field of ['productName', 'category', 'quantity', 'price', 'supplier']) {
-      elements.updateForm.elements[field].value = product[field];
-    }
-    productIdInput.value = product.productId;
-    productIdInput.readOnly = true;
-    loadedUpdateProductId = product.productId;
-    elements.updateFields.disabled = false;
-    elements.updateFields.hidden = false;
-    showInlineMessage(elements.updateMessage, 'Product details loaded.');
-  } catch (error) {
-    productIdInput.readOnly = false;
-    showInlineMessage(elements.updateMessage, error.message, true);
-  } finally {
-    loadButton.disabled = false;
-  }
-});
-
-document.querySelector('#change-update-product').addEventListener('click', () => {
-  elements.updateForm.reset();
-  elements.updateFields.disabled = true;
-  elements.updateFields.hidden = true;
-  elements.updateForm.elements.productId.readOnly = false;
-  loadedUpdateProductId = null;
-  elements.updateMessage.replaceChildren();
-  elements.updateForm.elements.productId.focus();
-});
-
-elements.updateForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (!loadedUpdateProductId) {
-    showInlineMessage(elements.updateMessage, 'Load an existing product before updating.', true);
-    return;
-  }
-
-  const values = formValues(elements.updateForm);
-  try {
-    const result = await request(`/${encodeURIComponent(loadedUpdateProductId)}`, {
-      method: 'PUT',
-      body: JSON.stringify({
-        productName: values.productName,
-        category: values.category,
-        quantity: values.quantity,
-        price: values.price,
-        supplier: values.supplier
-      })
-    });
-    elements.updateForm.reset();
-    elements.updateForm.elements.productId.readOnly = false;
-    elements.updateFields.disabled = true;
-    elements.updateFields.hidden = true;
-    loadedUpdateProductId = null;
-    elements.updateMessage.replaceChildren();
-    showMessage(result.message);
-    await refreshProducts();
-    await refreshStockValue();
-  } catch (error) {
-    showInlineMessage(elements.updateMessage, error.message, true);
-  }
-});
-
-elements.deleteForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const productId = elements.deleteForm.elements.productId.value.trim();
-  if (!window.confirm(`Delete product "${productId}"? This action cannot be undone.`)) {
-    return;
-  }
-  try {
-    const result = await request(`/${encodeURIComponent(productId)}`, { method: 'DELETE' });
-    elements.deleteForm.reset();
-    showMessage(result.message);
-    await refreshProducts();
-    await refreshStockValue();
-  } catch (error) {
-    showMessage(error.message, true);
-  }
-});
-
-document.querySelector('#calculate-value').addEventListener('click', async () => {
-  try {
-    const result = await refreshStockValue();
-    showMessage(result.message);
-  } catch (error) {
-    showMessage(error.message, true);
-  }
-});
-
-document.querySelectorAll('.nav-link').forEach((link) => {
-  link.addEventListener('click', () => {
-    document.querySelectorAll('.nav-link').forEach((item) => item.classList.remove('active'));
-    link.classList.add('active');
-  });
-});
-
-async function initializeDashboard() {
-  try {
-    await refreshProducts();
-    await refreshStockValue();
-  } catch (error) {
-    const row = document.createElement('tr');
-    const cell = document.createElement('td');
-    cell.className = 'empty-state';
-    cell.colSpan = 6;
-    cell.textContent = 'Unable to load products.';
-    row.append(cell);
-    elements.tableBody.replaceChildren(row);
-    elements.productCount.textContent = '—';
-    elements.unitCount.textContent = '—';
-    showMessage(error.message, true);
+    elements.saveButton.disabled = false;
+    elements.saveButton.textContent = isEditing ? "Save changes" : "Add product";
   }
 }
 
-initializeDashboard();
+async function deleteProduct(product) {
+  const confirmed = window.confirm(`Delete "${product.product_name}" (${product.product_id})? This action cannot be undone.`);
+  if (!confirmed) {
+    return;
+  }
+
+  try {
+    await api(`/api/products/${encodeURIComponent(product.product_id)}`, { method: "DELETE" });
+    await loadInventory();
+    showToast(`${product.product_name} was deleted.`);
+  } catch (error) {
+    showToast(error.message, "error");
+  }
+}
+
+function openMobileMenu() {
+  elements.sidebar.classList.add("is-open");
+  elements.sidebarScrim.classList.add("is-visible");
+  document.querySelector("#mobile-menu-button").setAttribute("aria-expanded", "true");
+}
+
+function closeMobileMenu() {
+  elements.sidebar.classList.remove("is-open");
+  elements.sidebarScrim.classList.remove("is-visible");
+  document.querySelector("#mobile-menu-button").setAttribute("aria-expanded", "false");
+}
+
+document.querySelectorAll("[data-view-link]").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    setView(link.dataset.viewLink);
+  });
+});
+
+document.querySelectorAll("[data-add-product]").forEach((button) => {
+  button.addEventListener("click", openAddDialog);
+});
+
+elements.form.addEventListener("submit", handleProductSubmit);
+document.querySelector("#dialog-close").addEventListener("click", () => elements.dialog.close());
+document.querySelector("#cancel-dialog").addEventListener("click", () => elements.dialog.close());
+elements.dialog.addEventListener("click", (event) => {
+  if (event.target === elements.dialog) {
+    elements.dialog.close();
+  }
+});
+elements.search.addEventListener("input", () => {
+  window.clearTimeout(state.searchTimer);
+  state.searchTimer = window.setTimeout(loadFilteredProducts, 220);
+});
+elements.categoryFilter.addEventListener("change", loadFilteredProducts);
+document.querySelector("#mobile-menu-button").addEventListener("click", openMobileMenu);
+elements.sidebarScrim.addEventListener("click", closeMobileMenu);
+document.addEventListener("keydown", (event) => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    setView("products");
+    elements.search.focus();
+  }
+});
+window.addEventListener("resize", () => {
+  if (window.innerWidth > 760) {
+    closeMobileMenu();
+  }
+});
+document.querySelector("#today-label").textContent = dateFormatter.format(new Date());
+
+loadInventory().catch((error) => {
+  showToast(error.message, "error");
+});
